@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 // Lingue proposte nel menu. L'italiano resta la lingua sorgente.
 const INCLUDED_LANGUAGES =
@@ -36,48 +36,70 @@ function patchDomForGoogleTranslate() {
   };
 }
 
+// Il widget vive in un nodo creato una sola volta, fuori da React.
+// L'intestazione viene rimontata a ogni cambio di pagina: se il contenitore
+// fosse un elemento React, Google non lo riempirebbe una seconda volta e il
+// selettore sparirebbe dopo il primo clic su un link interno. Così invece
+// lo stesso nodo, già inizializzato, viene riagganciato alla nuova intestazione.
+let host = null;
+let initialised = false;
+
+function getHost() {
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "google_translate_element";
+  }
+  return host;
+}
+
+function init() {
+  if (initialised) return;
+  if (!window.google || !window.google.translate || !window.google.translate.TranslateElement) return;
+  if (!document.getElementById("google_translate_element")) return;
+  initialised = true;
+  new window.google.translate.TranslateElement(
+    {
+      pageLanguage: "it",
+      includedLanguages: INCLUDED_LANGUAGES,
+      layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+      autoDisplay: false,
+    },
+    "google_translate_element"
+  );
+}
+
 export default function GoogleTranslate() {
+  const slotRef = useRef(null);
+
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !slotRef.current) return undefined;
     patchDomForGoogleTranslate();
 
-    function init() {
-      if (
-        window.google &&
-        window.google.translate &&
-        document.getElementById("google_translate_element")
-      ) {
-        new window.google.translate.TranslateElement(
-          {
-            pageLanguage: "it",
-            includedLanguages: INCLUDED_LANGUAGES,
-            layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
-            autoDisplay: false,
-          },
-          "google_translate_element"
-        );
+    const node = getHost();
+    slotRef.current.appendChild(node);
+
+    // Se lo script è già arrivato ma il nodo non era in pagina, si inizializza ora.
+    init();
+
+    if (!initialised) {
+      window.googleTranslateElementInit = init;
+      if (!document.getElementById("google-translate-script")) {
+        const script = document.createElement("script");
+        script.id = "google-translate-script";
+        script.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+        script.async = true;
+        document.body.appendChild(script);
       }
     }
 
-    if (window.google && window.google.translate) {
-      init();
-      return;
-    }
-
-    window.googleTranslateElementInit = init;
-
-    if (!document.getElementById("google-translate-script")) {
-      const script = document.createElement("script");
-      script.id = "google-translate-script";
-      script.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
-      script.async = true;
-      document.body.appendChild(script);
-    }
+    return () => {
+      if (node.parentNode) node.parentNode.removeChild(node);
+    };
   }, []);
 
   return (
     <div
-      id="google_translate_element"
+      ref={slotRef}
       className="google-translate-widget notranslate"
       translate="no"
       aria-label="Traduci il sito in un'altra lingua (Google Translate)"
