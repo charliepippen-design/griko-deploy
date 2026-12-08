@@ -3,245 +3,214 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import Layout from "../components/Layout";
 import PoeticCarousel from "../components/PoeticCarousel";
+import Icon from "../components/Icon";
+import ArticleList from "../components/ArticleList";
+import { getArchiveCounts, getEsploraProps } from "../lib/archive.mjs";
+import { listApprofondimenti } from "../lib/approfondimenti.mjs";
 
-const SECTIONS = [
-  {
-    title: "Impara",
-    glyph: "Γ",
-    href: "/dizionario",
-    tag: "Vocabolario & 73 Lezioni",
-    description: "Consulta 684 lessemi, le regole grammaticali sistematiche e l'indice delle 73 lezioni trascritte dal corso di Daniele Palma.",
-    subtext: "Vocabolario bilingue · Ricerca live",
-    cta: "Apri il dizionario →",
-  },
-  {
-    title: "Ascolta",
-    glyph: "♫",
-    href: "/ascolta",
-    tag: "Archivio Sonoro Vivo",
-    description: "In preparazione: registrazioni sul campo di parlanti nativi, canti tradizionali polifonici e testimonianze orali della Grecìa.",
-    subtext: "Canti salentini · Parlato autentico",
-    cta: "Scopri la sezione →",
-  },
-  {
-    title: "Leggi",
-    glyph: "𝚪",
-    href: "/leggi",
-    tag: "Testi & Poesia Salentina",
-    description: "Antologia di componimenti tradizionali, canti di lavoro, ninne nanne e proverbi popolari con traduzione italiana a fronte.",
-    subtext: "Testo a fronte · Poesia popolare",
-    cta: "Leggi l'antologia →",
-  },
-  {
-    title: "Esplora",
-    glyph: "🏛",
-    href: "/esplora",
-    tag: "Atlante dei 9 Comuni",
-    description: "Schede storiche e territoriali dei nove borghi ellenofoni: toponomastica in lingua, parchi di pozzelle, castelli e cripte rupestri.",
-    subtext: "9 Comuni · Dati storici e fonti verificate",
-    cta: "Esplora i comuni →",
-  },
-  {
-    title: "Persone",
-    glyph: "✦",
-    href: "/persone",
-    tag: "Memoria & Custodi",
-    description: "I volti, le biografie e le testimonianze dei poeti, studiosi e anziani parlanti che hanno tramandato e difeso l'idioma griko.",
-    subtext: "Biografie · Testimonianze orali",
-    cta: "Vedi le storie →",
-  },
-  {
-    title: "Archivio",
-    glyph: "📜",
-    href: "/archivio",
-    tag: "Fonti & Glossari Storici",
-    description: "Raccolta digitale di glossari d'epoca, studi filologici, pubblicazioni accademiche e documenti ad accesso libero per la ricerca.",
-    subtext: "Documentazione aperta · Bibliografia",
-    cta: "Accedi all'archivio →",
-  },
-  {
-    title: "Il Progetto",
-    glyph: "★",
-    href: "/il-progetto",
-    tag: "Metodologia & Origine",
-    description: "La visione di griko.online: documentazione partecipata indipendente, trasparenza sulle fonti YouTube di Daniele Palma e contributi aperti.",
-    subtext: "Progetto indipendente · Trasparenza",
-    cta: "Leggi la genesi →",
-  },
-];
+const QUICK_WORDS = ["Kalimèra", "terra", "matthia", "pràma", "chora", "glossa"];
 
-const MUNICIPALITIES_PREVIEW = [
-  { name: "Calimera", griko: "Kalimèra" },
-  { name: "Castrignano dei Greci", griko: "Kascignana" },
-  { name: "Corigliano d'Otranto", griko: "Choriàna" },
-  { name: "Martano", griko: "Martana" },
-  { name: "Martignano", griko: "Martignàna" },
-  { name: "Melpignano", griko: "Lipignana" },
-  { name: "Soleto", griko: "Sulìto" },
-  { name: "Sternatia", griko: "Chóra" },
-  { name: "Zollino", griko: "Tzuḍḍinu" },
-];
+export function getStaticProps() {
+  const places = getEsploraProps().props.places.map((place) => ({
+    id: place.id,
+    nome: place.nome,
+    griko: place.nome_griko,
+    alfabeto: place.nome_griko_alfabeto,
+  }));
+  return {
+    props: {
+      counts: getArchiveCounts(),
+      places,
+      articles: listApprofondimenti().slice(0, 3),
+    },
+  };
+}
 
-export default function HomePage() {
+export default function HomePage({ counts, places = [], articles = [] }) {
   const router = useRouter();
   const [quickQuery, setQuickQuery] = useState("");
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (quickQuery.trim()) {
-      router.push(`/dizionario?q=${encodeURIComponent(quickQuery.trim())}`);
-    } else {
-      router.push("/dizionario");
-    }
+    const q = quickQuery.trim();
+    router.push(q ? `/dizionario?q=${encodeURIComponent(q)}` : "/dizionario");
   };
+
+  const paths = [
+    {
+      letter: "α",
+      title: "Impara",
+      href: "/dizionario",
+      text: "Il dizionario bilingue, le regole grammaticali e le lezioni dei corsi di Daniele Palma e Carmine Greco.",
+      meta: `${counts.lessemi} lessemi · ${counts.lezioniPalma + counts.lezioniCarmine} lezioni`,
+      cta: "Apri il dizionario",
+    },
+    {
+      letter: "β",
+      title: "Leggi",
+      href: "/leggi",
+      text: "Fiabe, canti, morolòja, filastrocche e proverbi della tradizione orale, ciascuno con la sua fonte.",
+      meta: `${counts.testi} testi in griko`,
+      cta: "Sfoglia l'antologia",
+    },
+    {
+      letter: "γ",
+      title: "Ascolta",
+      href: "/ascolta",
+      text: "I canti più noti della Grecìa, da Kalinifta ad Àremu rindinèddha, letti e commentati da Carmine Greco.",
+      meta: "Canti e video-letture",
+      cta: "Ascolta i canti",
+    },
+  ];
+
+  const stats = [
+    { n: counts.lessemi, label: "lessemi nel dizionario" },
+    { n: counts.lezioniPalma + counts.lezioniCarmine, label: "lezioni di grammatica" },
+    { n: counts.testi, label: "testi della tradizione" },
+    { n: counts.comuni, label: "comuni ellenofoni" },
+  ];
 
   return (
     <Layout
       title="griko.online | Lingua, memoria e cultura della Grecia Salentina"
       description="Portale culturale dedicato alla tutela, studio e documentazione del patrimonio linguistico griko: dizionario, grammatica, borghi ellenofoni e archivio."
     >
-      {/* Carosello Poetico Salento, Mare e Grecia Salentina */}
-      <PoeticCarousel />
+      <section className="home-hero">
+        <div className="home-hero-text">
+          <p className="eyebrow">Archivio aperto della lingua grika</p>
+          <h1>
+            Lingua, memoria e <em>voce</em> della Grecìa Salentina
+          </h1>
+          <p className="home-hero-lead">
+            Non un semplice traduttore, ma un archivio vivo per riscoprire il greco del Salento:
+            dalla parlata quotidiana tramandata a voce alle memorie dei nove borghi ellenofoni.
+          </p>
 
-      {/* Hero Section Ridisegnata con Profondità Culturale */}
-      <section className="portal-hero">
-        <div className="portal-hero-grid">
-          {/* Colonna Sinistra: Manifesto e Ricerca Immediata */}
-          <div className="portal-hero-left">
-            <div className="hero-cultural-badge">
-              <span className="badge-dot" />
-              <span>Patrimonio Linguistico Minoritario · Legge 482/1999</span>
+          <form onSubmit={handleSearchSubmit} className="hero-search" role="search">
+            <label htmlFor="hero-search-field" className="hero-search-label">
+              Cerca una parola in griko o in italiano
+            </label>
+            <div className="hero-search-box">
+              <Icon name="search" size={20} />
+              <input
+                id="hero-search-field"
+                type="search"
+                placeholder="es. kalimera, terra, pràma"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                autoComplete="off"
+              />
+              <button type="submit" className="btn btn-primary">
+                Cerca
+              </button>
             </div>
-
-            <h1 className="hero-main-title" aria-label="Lingua, memoria e voce viva della Grecìa Salentina">
-              <span className="title-row title-row-top">
-                <span className="word-sculpt">Lingua</span>
-                <span className="word-lithic-sep" aria-hidden="true">·</span>
-                <span className="word-sculpt">memoria</span>
-                <span className="word-lithic-sep" aria-hidden="true">·</span>
-                <em className="word-poetic">voce</em>
-              </span>
-              <span className="title-row title-row-bottom">
-                della <span className="title-highlight">Grecìa Salentina</span>
-              </span>
-            </h1>
-
-            <p className="hero-manifesto-text">
-              Non un semplice traduttore, ma un archivio vivo per riscoprire il patrimonio neo-greco del Salento:
-              dalla parlata quotidiana tramandata a voce alle memorie monumentali dei nove borghi ellenofoni.
-            </p>
-
-            {/* Quick Search Bar Integrata */}
-            <form onSubmit={handleSearchSubmit} className="hero-search-form">
-              <div className="hero-search-input-box">
-                <span className="search-symbol-icon" aria-hidden="true">🔍</span>
-                <input
-                  type="text"
-                  className="hero-search-field"
-                  placeholder="Cerca un termine in griko o italiano (es. kalimera, terra, pràma)..."
-                  value={quickQuery}
-                  onChange={(e) => setQuickQuery(e.target.value)}
-                  aria-label="Cerca nel vocabolario"
-                />
-                <button type="submit" className="hero-search-submit">
-                  Cerca nel dizionario →
-                </button>
-              </div>
-
-              <div className="hero-quick-tags">
-                <span className="quick-tags-label">Ricerche frequenti:</span>
-                {["Kalimèra", "terra", "matthia", "pràma", "chora", "glossa"].map((word) => (
-                  <Link
-                    key={word}
-                    href={`/dizionario?q=${encodeURIComponent(word)}`}
-                    className="hero-tag-link"
-                  >
-                    {word}
-                  </Link>
-                ))}
-              </div>
-            </form>
-          </div>
-
-          {/* Colonna Destra: Card Identitaria Salentina */}
-          <div className="portal-hero-right">
-            <div className="salento-feature-card">
-              <div className="card-top-accent">
-                <span className="glyph-watermark">Γ</span>
-                <span className="heritage-tag">Identità Ellenofona</span>
-              </div>
-
-              <div className="hero-stats-row">
-                <div className="stat-item">
-                  <span className="stat-number">73</span>
-                  <span className="stat-label">Lezioni Didattiche</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-number">684</span>
-                  <span className="stat-label">Lessemi Registrati</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-number">9</span>
-                  <span className="stat-label">Comuni Salentini</span>
-                </div>
-              </div>
-
-              <div className="card-footer-action">
-                <Link href="/dizionario" className="button-accent-full">
-                  Consulta il Vocabolario Completo →
+            <p className="hero-quick">
+              <span>Prova con</span>
+              {QUICK_WORDS.map((word) => (
+                <Link
+                  key={word}
+                  href={`/dizionario?q=${encodeURIComponent(word)}`}
+                  className="chip notranslate"
+                  translate="no"
+                >
+                  {word}
                 </Link>
-              </div>
-            </div>
+              ))}
+            </p>
+          </form>
+        </div>
+
+        <PoeticCarousel />
+      </section>
+
+      <dl className="home-stats">
+        {stats.map((stat) => (
+          <div key={stat.label} className="home-stat">
+            <dt>{stat.label}</dt>
+            <dd>{stat.n}</dd>
           </div>
+        ))}
+      </dl>
+
+      <section className="home-section" aria-labelledby="percorsi-titolo">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Da dove cominciare</p>
+            <h2 id="percorsi-titolo">Tre modi di entrare nella lingua</h2>
+          </div>
+        </div>
+        <div className="path-grid">
+          {paths.map((path) => (
+            <Link key={path.href} href={path.href} className="path-card">
+              <span className="path-letter" aria-hidden="true">{path.letter}</span>
+              <h3>{path.title}</h3>
+              <p>{path.text}</p>
+              <span className="path-meta">{path.meta}</span>
+              <span className="text-link">
+                {path.cta} <Icon name="arrow" size={16} />
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* Barra Territoriale Panoramica dei 9 Comuni */}
-      <section className="municipalities-strip">
-        <div className="strip-header">
-          <span className="strip-title">I Nove Comuni della Grecìa Salentina</span>
-          <Link href="/esplora" className="strip-link">
-            Vedi l'atlante completo dei comuni →
+      <section className="home-section" aria-labelledby="comuni-titolo">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Il territorio</p>
+            <h2 id="comuni-titolo">I nove comuni della Grecìa Salentina</h2>
+            <p className="section-sub">
+              Ogni paese ha il suo nome in griko, la sua storia e i suoi luoghi. Scegline uno per aprire la scheda.
+            </p>
+          </div>
+          <Link href="/esplora" className="text-link">
+            Tutte le schede <Icon name="arrow" size={16} />
           </Link>
         </div>
-        <div className="strip-pills">
-          {MUNICIPALITIES_PREVIEW.map((m) => (
-            <Link key={m.name} href="/esplora" className="municipality-pill">
-              <span className="m-name">{m.name}</span>
-              <span className="m-griko">{m.griko}</span>
-            </Link>
+        <ul className="comuni-tiles">
+          {places.map((place, index) => (
+            <li key={place.id}>
+              <Link href={`/esplora#${place.id}`} className="comune-tile">
+                <span className="comune-tile-n">{String(index + 1).padStart(2, "0")}</span>
+                <span className="comune-tile-name">{place.nome}</span>
+                <span className="comune-tile-griko notranslate" translate="no">
+                  {place.griko}
+                  {place.alfabeto ? <span lang="el"> · {place.alfabeto}</span> : null}
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      {/* Griglia delle Sezioni Principali Ridisegnata */}
-      <section className="portal-sections-area">
-        <div className="sections-header-block">
-          <h2>Sezioni del Portale</h2>
+      {articles.length > 0 ? (
+        <section className="home-section" aria-labelledby="letture-titolo">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Approfondimenti</p>
+              <h2 id="letture-titolo">Ultime letture</h2>
+            </div>
+            <Link href="/approfondimenti" className="text-link">
+              Tutti gli approfondimenti <Icon name="arrow" size={16} />
+            </Link>
+          </div>
+          <ArticleList articles={articles} headingLevel="h3" />
+        </section>
+      ) : null}
+
+      <section className="home-project">
+        <div>
+          <p className="eyebrow">Il progetto</p>
+          <h2>Un cantiere aperto, con le fonti in vista</h2>
           <p>
-            Un percorso culturale integrato per apprendere la lingua, consultare le fonti storiche e scoprire la geografia della Grecìa Salentina.
+            griko.online è un portale indipendente. Ogni lezione, testo e scheda dichiara da dove viene:
+            i corsi di Daniele Palma e Carmine Greco, le raccolte storiche, le fonti aperte.
           </p>
         </div>
-
-        <div className="rich-section-grid">
-          {SECTIONS.map((sec) => (
-            <Link key={sec.href} href={sec.href} className="rich-section-card">
-              <div className="card-header-row">
-                <span className="card-glyph-badge" aria-hidden="true">
-                  {sec.glyph}
-                </span>
-                <span className="card-meta-tag">{sec.tag}</span>
-              </div>
-
-              <h3 className="card-main-title">{sec.title}</h3>
-              <p className="card-desc-body">{sec.description}</p>
-
-              <div className="card-bottom-row">
-                <span className="card-subtext">{sec.subtext}</span>
-                <span className="card-cta-action">{sec.cta}</span>
-              </div>
-            </Link>
-          ))}
+        <div className="home-project-links">
+          <Link href="/il-progetto" className="btn btn-primary">Come nasce il progetto</Link>
+          <Link href="/persone" className="btn btn-ghost">Le persone</Link>
+          <Link href="/archivio" className="btn btn-ghost">L'archivio</Link>
         </div>
       </section>
     </Layout>

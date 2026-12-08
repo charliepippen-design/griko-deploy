@@ -1,7 +1,9 @@
 import Link from "next/link";
 import Layout from "../../components/Layout";
 import { normalizeTitle } from "../../lib/titles.mjs";
-import { getApprofondimento, listApprofondimenti } from "../../lib/approfondimenti.mjs";
+import ArticleList from "../../components/ArticleList";
+import Icon from "../../components/Icon";
+import { getArticlePageProps, listApprofondimenti } from "../../lib/approfondimenti.mjs";
 import { PERSONE_SLUGS } from "../../lib/persone.mjs";
 
 export function getStaticPaths() {
@@ -14,9 +16,9 @@ export function getStaticPaths() {
 }
 
 export function getStaticProps({ params }) {
-  const article = getApprofondimento(params.slug);
-  if (!article) return { notFound: true };
-  return { props: { article } };
+  const props = getArticlePageProps(params.slug);
+  if (!props) return { notFound: true };
+  return { props };
 }
 
 export function citationEntry(source) {
@@ -100,10 +102,16 @@ function articleJsonLd(article) {
   return data;
 }
 
-export default function ApprofondimentoPage({ article }) {
+export default function ApprofondimentoPage({ article, toc = [], related = [] }) {
   const isPersona = PERSONE_SLUGS.includes(article.slug);
   const sectionHref = isPersona ? "/persone" : "/approfondimenti";
+  const sectionLabel = isPersona ? "Persone" : "Approfondimenti";
   const image = shareImage(article);
+  const tocItems = [
+    ...toc,
+    { id: "fonti-titolo", label: "Fonti" },
+    { id: "nota-titolo", label: "Nota sui diritti" },
+  ];
   return (
     <Layout
       title={`${article.title} | griko.online`}
@@ -115,71 +123,96 @@ export default function ApprofondimentoPage({ article }) {
       ogImageHeight={image ? image.height : 0}
       publishedTime={article.date}
       jsonLd={articleJsonLd(article)}
+      breadcrumbs={[{ label: sectionLabel, href: sectionHref }, { label: article.title }]}
     >
       <article className="article-sheet">
         <header className="article-header">
-          <p className="article-kicker">
-            <Link href={sectionHref}>{isPersona ? "Persone" : "Approfondimenti"}</Link>
-          </p>
-          <h1>{article.title}</h1>
-          <p className="article-date">
+          <p className="eyebrow">
+            <Link href={sectionHref}>{sectionLabel}</Link>
+            <span aria-hidden="true"> · </span>
             <time dateTime={article.date}>{article.dateLabel}</time>
           </p>
-          <p className="lead">{article.description}</p>
+          <h1>{article.title}</h1>
+          <p className="article-lead">{article.description}</p>
         </header>
 
-        {article.images.length > 0 ? (
-          <div className="article-figures">
-            {article.images.map((item) => (
-              <figure key={item.src} className="article-figure">
-                {item.webp ? (
-                  <picture>
-                    <source srcSet={item.webp} type="image/webp" />
-                    <img
-                      src={item.src}
-                      alt={item.alt}
-                      width={item.width || undefined}
-                      height={item.height || undefined}
-                    />
-                  </picture>
-                ) : (
-                  <img
-                    src={item.src}
-                    alt={item.alt}
-                    width={item.width || undefined}
-                    height={item.height || undefined}
-                  />
-                )}
-                <figcaption>
-                  {item.caption ? <span className="article-figure-caption">{item.caption}</span> : null}
-                  <span className="article-figure-credit">{item.credit}</span>
-                  {item.note ? <span className="article-figure-note">{item.note}</span> : null}
-                </figcaption>
-              </figure>
-            ))}
+        <div className="article-layout">
+          <aside className="article-toc" aria-label="Indice dell'articolo">
+            <details open>
+              <summary>
+                In questa pagina <Icon name="chevronDown" size={16} />
+              </summary>
+              <ol>
+                {tocItems.map((item) => (
+                  <li key={item.id}>
+                    <a href={`#${item.id}`}>{item.label}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </aside>
+
+          <div className="article-main">
+            {article.images.length > 0 ? (
+              <div className="article-figures">
+                {article.images.map((item) => (
+                  <figure key={item.src} className="article-figure">
+                    {item.webp ? (
+                      <picture>
+                        <source srcSet={item.webp} type="image/webp" />
+                        <img
+                          src={item.src}
+                          alt={item.alt}
+                          width={item.width || undefined}
+                          height={item.height || undefined}
+                        />
+                      </picture>
+                    ) : (
+                      <img
+                        src={item.src}
+                        alt={item.alt}
+                        width={item.width || undefined}
+                        height={item.height || undefined}
+                      />
+                    )}
+                    <figcaption>
+                      {item.caption ? <span className="article-figure-caption">{item.caption}</span> : null}
+                      <span className="article-figure-credit">{item.credit}</span>
+                      {item.note ? <span className="article-figure-note">{item.note}</span> : null}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : null}
+
+            {article.ogImage && article.ogImage.note ? <OgNote note={article.ogImage.note} /> : null}
+
+            <div className="article-prose" dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />
+
+            <section className="article-fonti" aria-labelledby="fonti-titolo">
+              <h2 id="fonti-titolo">Fonti</h2>
+              <div dangerouslySetInnerHTML={{ __html: article.fontiHtml }} />
+            </section>
+
+            <section className="article-nota" aria-labelledby="nota-titolo">
+              <h2 id="nota-titolo">Nota sui diritti</h2>
+              <div dangerouslySetInnerHTML={{ __html: article.notaHtml }} />
+            </section>
           </div>
-        ) : null}
-
-        {article.ogImage && article.ogImage.note ? <OgNote note={article.ogImage.note} /> : null}
-
-        <div className="article-prose" dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />
-
-        <section className="article-fonti" aria-labelledby="fonti-titolo">
-          <h2 id="fonti-titolo">Fonti</h2>
-          <div dangerouslySetInnerHTML={{ __html: article.fontiHtml }} />
-        </section>
-
-        <section className="article-nota" aria-labelledby="nota-titolo">
-          <h2 id="nota-titolo">Nota sui diritti</h2>
-          <div dangerouslySetInnerHTML={{ __html: article.notaHtml }} />
-        </section>
-
-        <p className="article-back">
-          <Link href={sectionHref} className="section-card-action">
-            {isPersona ? "← Torna a Persone" : "← Torna agli approfondimenti"}
-          </Link>
-        </p>
+        </div>
       </article>
+
+      {related.length > 0 ? (
+        <section className="related" aria-labelledby="altre-letture">
+          <div className="section-head">
+            <h2 id="altre-letture">Continua a leggere</h2>
+            <Link href="/approfondimenti" className="text-link">
+              Tutti gli approfondimenti <Icon name="arrow" size={16} />
+            </Link>
+          </div>
+          <ArticleList articles={related} headingLevel="h3" />
+        </section>
+      ) : null}
     </Layout>
   );
 }

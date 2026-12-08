@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Layout from "../../components/Layout";
+import PageHeader from "../../components/PageHeader";
+import Icon from "../../components/Icon";
 import carmineData from "../../data/carmine_greco_lessons.json";
 import { normalizeTitle } from "../../lib/titles.mjs";
 
@@ -12,85 +14,62 @@ export default function AscoltaPage() {
     <Layout
       title="Ascolta | Archivio Sonoro e Canti della Grecìa Salentina | griko.online"
       description="Ascolta i canti tradizionali, i morolòja e le poesie in lingua grika: interpretazione, trascrizione e commento a cura di Carmine Greco."
+      breadcrumbs={[{ label: "Ascolta" }]}
     >
-      <div className="editorial-hero">
-        <div className="hero-cultural-badge">
-          <span className="badge-dot" />
-          <span>Archivio Sonoro Vivo · Tradizione Orale</span>
-        </div>
-        <h1>Ascolta la Voce del Salento Ellenofono</h1>
-        <p className="sub">
-          Dalle serenate notturne (<em>Kalinifta</em>) ai canti d’amore e dell’emigrazione. 
-          Ascolta la viva voce del griko attraverso le video-letture e il commento esegetico di <strong>Carmine Greco</strong>.
-        </p>
+      <PageHeader
+        kicker="Archivio sonoro · Tradizione orale"
+        title="Ascolta la voce del Salento ellenofono"
+        lead={
+          <>
+            Dalle serenate notturne (<em>Kalinifta</em>) ai canti d’amore e dell’emigrazione.
+            Ascolta la viva voce del griko attraverso le video-letture e il commento di{" "}
+            <strong>Carmine Greco</strong>.
+          </>
+        }
+      />
+
+      <div className="ascolta-grid">
+        {poetryWorks.map((item) => (
+          <article key={item.video_id} className="ascolta-card">
+            <div className="ascolta-media">
+              <iframe
+                src={item.embed_url}
+                title={normalizeTitle(item.title)}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
+            <div className="ascolta-body">
+              <p className="card-meta">
+                <span className="tag">{item.category_label}</span>
+                <span className="meta-item">
+                  <Icon name="clock" size={14} /> {item.duration} min
+                </span>
+              </p>
+              <h2>{normalizeTitle(item.title)}</h2>
+              <p>{item.summary}</p>
+              {item.proverb ? <blockquote className="pull-quote">{item.proverb}</blockquote> : null}
+              <a href={item.youtube_url} target="_blank" rel="noopener noreferrer" className="text-link">
+                Guarda su YouTube <Icon name="external" size={15} />
+              </a>
+            </div>
+          </article>
+        ))}
       </div>
 
-      {/* Griglia delle Opere Tradizionali e Canti */}
-      <section className="ascolta-grid-area" style={{ marginTop: "36px" }}>
-        <div className="ascolta-cards-grid">
-          {poetryWorks.map((item) => {
-            return (
-              <article key={item.video_id} className="ascolta-card">
-                <div className="ascolta-card-media">
-                  <iframe
-                    src={item.embed_url}
-                    title={normalizeTitle(item.title)}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="ascolta-video-frame"
-                    loading="lazy"
-                  />
-                </div>
-
-                <div className="ascolta-card-content">
-                  <div className="ascolta-card-meta">
-                    <span className="ascolta-tag">{item.category_label}</span>
-                    <span className="ascolta-durata">⏱ {item.duration} min</span>
-                  </div>
-
-                  <h2 className="ascolta-card-title">{normalizeTitle(item.title)}</h2>
-                  <p className="ascolta-card-summary">{item.summary}</p>
-
-                  {item.proverb && (
-                    <div className="ascolta-proverb-box">
-                      <span className="proverb-icon">📜</span>
-                      <blockquote className="proverb-quote">{item.proverb}</blockquote>
-                    </div>
-                  )}
-
-                  <div className="ascolta-actions-row">
-                    <a
-                      href={item.youtube_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="ascolta-yt-link"
-                    >
-                      Guarda su YouTube ↗
-                    </a>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+      <section className="callout">
+        <div>
+          <h2>Vuoi ascoltare anche la grammatica parlata?</h2>
+          <p>
+            Oltre ai canti, Carmine Greco ha registrato un corso sistematico di{" "}
+            <strong>{grammarCount} lezioni parlate</strong> (oltre 7 ore di audio): dall'alfabeto alla
+            coniugazione dei verbi, con la pronuncia viva delle desinenze e proverbi antichi commentati.
+          </p>
         </div>
-      </section>
-
-      {/* Banner di Raccordo con il Corso Grammaticale di Carmine Greco */}
-      <section className="ascolta-grammar-banner">
-        <div className="grammar-banner-inner">
-          <div className="grammar-banner-text">
-            <h3>Vuoi ascoltare anche la grammatica parlata?</h3>
-            <p>
-              Oltre ai canti, Carmine Greco ha registrato un corso sistematico di <strong>{grammarCount} lezioni parlate</strong> (oltre 7 ore di audio): 
-              dall'alfabeto alla coniugazione dei verbi, con la pronuncia viva delle desinenze e proverbi antichi commentati.
-            </p>
-          </div>
-          <div className="grammar-banner-cta">
-            <Link href="/dizionario?corso=carmine" className="button-accent-full">
-              Esplora le 24 Lezioni di Grammatica →
-            </Link>
-          </div>
-        </div>
+        <Link href="/dizionario?corso=carmine" className="btn btn-primary">
+          Vai alle {grammarCount} lezioni <Icon name="arrow" size={16} />
+        </Link>
       </section>
     </Layout>
   );

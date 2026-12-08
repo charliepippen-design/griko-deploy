@@ -92,7 +92,6 @@ export default function CookieBanner() {
       <div className="cookie-banner-card">
         <div className="cookie-banner-header">
           <div className="cookie-title-row">
-            <span className="cookie-badge-icon" aria-hidden="true">🍪</span>
             <h3 id="cookie-title" className="cookie-title">
               Informativa su Privacy e Cookie
             </h3>
