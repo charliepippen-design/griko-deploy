@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Layout from "../../components/Layout";
 import TestoCredit from "../../components/TestoCredit";
+import Icon from "../../components/Icon";
 import { getLeggiTestoProps, listTestiSlugs } from "../../lib/archive.mjs";
 import { categoryMeta, excerpt, isGrikoText } from "../../lib/testiMeta";
 
-export default function TestoPage({ testo }) {
+export default function TestoPage({ testo, precedente = null, successivo = null, posizione = 0, totale = 0 }) {
   const meta = categoryMeta(testo.categoria);
   const griko = isGrikoText(testo.categoria);
 
@@ -12,24 +13,39 @@ export default function TestoPage({ testo }) {
     <Layout
       title={`${testo.titolo} | griko.online`}
       description={excerpt(testo.testo, 160)}
+      breadcrumbs={[{ label: "Leggi", href: "/leggi" }, { label: testo.titolo }]}
     >
-      <div className="wrap">
-        <article className="reading-panel reading-page">
-          <span className="reading-panel-tag">{meta.label}</span>
+      <article className="reading">
+        <header className="reading-head">
+          <p className="eyebrow">
+            {meta.label}
+            {totale > 1 ? ` · ${posizione} di ${totale}` : ""}
+          </p>
           <h1>{testo.titolo}</h1>
-          {griko ? (
-            <p className="reading-panel-text notranslate" translate="no">{testo.testo}</p>
-          ) : (
-            <p className="reading-panel-text">{testo.testo}</p>
-          )}
-          <TestoCredit credito={testo.credito} className="reading-panel-source" />
-        </article>
-        <p style={{ marginTop: "16px" }}>
-          <Link href="/leggi" className="section-card-action">
-            ← Torna all'antologia
+        </header>
+        {griko ? (
+          <p className="reading-text notranslate" translate="no">{testo.testo}</p>
+        ) : (
+          <p className="reading-text">{testo.testo}</p>
+        )}
+        <TestoCredit credito={testo.credito} className="reading-source" />
+      </article>
+
+      <nav className="pager" aria-label="Altri testi dello stesso genere">
+        {precedente ? (
+          <Link href={`/leggi/${precedente.slug}`} className="pager-link pager-prev" rel="prev">
+            <span className="pager-dir"><Icon name="back" size={15} /> Precedente</span>
+            <span className="pager-title">{precedente.titolo}</span>
           </Link>
-        </p>
-      </div>
+        ) : <span />}
+        <Link href="/leggi" className="pager-all">Tutta l'antologia</Link>
+        {successivo ? (
+          <Link href={`/leggi/${successivo.slug}`} className="pager-link pager-next" rel="next">
+            <span className="pager-dir">Successivo <Icon name="arrow" size={15} /></span>
+            <span className="pager-title">{successivo.titolo}</span>
+          </Link>
+        ) : <span />}
+      </nav>
     </Layout>
   );
 }

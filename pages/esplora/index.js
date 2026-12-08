@@ -1,94 +1,97 @@
 import Layout from "../../components/Layout";
+import PageHeader from "../../components/PageHeader";
+import Icon from "../../components/Icon";
 import { getEsploraProps } from "../../lib/archive.mjs";
+
+function mapUrl(place) {
+  const lat = Number(place.lat).toFixed(5);
+  const lng = Number(place.lng).toFixed(5);
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=14/${lat}/${lng}`;
+}
 
 export default function EsploraPage({ places = [], dataSource = "Archivio verificato" }) {
   return (
     <Layout
       title="Esplora i 9 Comuni della Grecia Salentina | griko.online"
       description="Atlante storico, toponomastico e culturale dei 9 comuni della Grecia Salentina con fonti verificate Wikipedia e Wikidata."
+      breadcrumbs={[{ label: "Esplora" }]}
     >
-      <div className="editorial-hero" style={{ marginBottom: "36px", padding: "36px 28px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
-          <div>
-            <span className="editorial-hero-tag">Sezione Esplora · Atlante Territoriale</span>
-            <h1 style={{ fontSize: "2.6rem", marginBottom: "8px" }}>I Nove Comuni Ellenofoni</h1>
-          </div>
-          <div className="badge-pill-cultural">
-            <span>{dataSource}</span>
-          </div>
-        </div>
-        <p className="sub" style={{ fontSize: "1.15rem" }}>
-          Un'isola linguistica millenaria nel cuore del Salento. Ciascun borgo conserva peculiarità dialettali,
-          architetture ipogee, castelli e tradizioni comunitarie uniche tutelate dalla Legge 482/1999.
-        </p>
-      </div>
-
-      <div style={{ marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px" }}>
-        <h2 style={{ fontSize: "1.6rem", margin: 0 }}>Schede dei Borghi della Grecìa Salentina</h2>
-        <span style={{ fontSize: "0.85rem", color: "var(--text-tertiary)" }}>
-          {places.length} comuni · Fonti aperte
-        </span>
-      </div>
+      <PageHeader
+        kicker="Atlante territoriale"
+        title="I nove comuni ellenofoni"
+        lead="Un'isola linguistica millenaria nel cuore del Salento. Ciascun borgo conserva peculiarità dialettali, architetture ipogee, castelli e tradizioni comunitarie uniche tutelate dalla Legge 482/1999."
+        aside={<span className="tag">{dataSource}</span>}
+      />
 
       {places.length === 0 ? (
         <p className="empty">Le schede dei comuni non sono disponibili in archivio.</p>
       ) : (
-        <div className="comuni-grid">
-          {places.map((p) => (
-            <article key={p.id} className="comune-card">
-              <div className="comune-card-header">
-                <div>
-                  <h3 className="comune-name-title">{p.nome}</h3>
-                  <div className="comune-griko-badge">
-                    {p.nome_griko} {p.nome_griko_alfabeto && `(${p.nome_griko_alfabeto})`}
+        <>
+          <nav className="jump-nav" aria-label="Vai al comune">
+            <span className="jump-nav-label">Vai a</span>
+            {places.map((p) => (
+              <a key={p.id} href={`#${p.id}`} className="chip">
+                {p.nome}
+              </a>
+            ))}
+          </nav>
+
+          <div className="comuni-grid">
+            {places.map((p, index) => (
+              <article key={p.id} id={p.id} className="comune-card">
+                <header className="comune-head">
+                  <span className="comune-n" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <div>
+                    <h2>{p.nome}</h2>
+                    <p className="comune-griko notranslate" translate="no">
+                      {p.nome_griko}
+                      {p.nome_griko_alfabeto ? <span lang="el"> · {p.nome_griko_alfabeto}</span> : null}
+                    </p>
                   </div>
+                </header>
+
+                <p className="card-meta">
+                  <span className="meta-item">
+                    {p.popolazione ? `${p.popolazione.toLocaleString("it-IT")} abitanti` : "Popolazione n.d."}
+                    {p.anno_popolazione ? ` (${p.anno_popolazione})` : ""}
+                  </span>
+                  {p.lat && p.lng ? (
+                    <a href={mapUrl(p)} target="_blank" rel="noopener noreferrer" className="meta-item meta-link">
+                      <Icon name="pin" size={14} /> Apri sulla mappa
+                    </a>
+                  ) : null}
+                </p>
+
+                <p className="comune-history">{p.cenno_storico}</p>
+
+                <div className="comune-highlight">
+                  <span className="comune-highlight-label">Da vedere</span>
+                  <p>{p.elemento_interesse}</p>
                 </div>
-                <span className="comune-pop-pill">
-                  {p.popolazione ? `${p.popolazione.toLocaleString("it-IT")} ab.` : "N/D"}
-                  {p.anno_popolazione && ` · ${p.anno_popolazione}`}
-                </span>
-              </div>
 
-              <div className="comune-geo-row">
-                <span aria-hidden="true">📍</span>
-                <span>
-                  {p.lat && p.lng ? `${Number(p.lat).toFixed(4)}° N, ${Number(p.lng).toFixed(4)}° E` : "Coordinate verificate"}
-                </span>
-              </div>
-
-              <p className="comune-history-text">{p.cenno_storico}</p>
-
-              <div className="comune-highlight-box">
-                <span className="comune-highlight-label">Elemento di Interesse</span>
-                <p className="comune-highlight-content">{p.elemento_interesse}</p>
-              </div>
-
-              <div className="comune-sources-footer">
-                <span className="sources-label">Fonti verificate:</span>
-                <div className="sources-links-group">
+                <footer className="comune-sources">
+                  <span>Fonti</span>
                   <a
                     href={p.fonte_wikipedia_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="source-ext-link"
                     title={`Apri la voce Wikipedia di ${p.nome}`}
                   >
-                    Wikipedia ↗
+                    Wikipedia <Icon name="external" size={13} />
                   </a>
                   <a
                     href={p.fonte_wikidata_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="source-ext-link"
                     title={`Apri l'elemento Wikidata di ${p.nome}`}
                   >
-                    Wikidata ↗
+                    Wikidata <Icon name="external" size={13} />
                   </a>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+                </footer>
+              </article>
+            ))}
+          </div>
+        </>
       )}
     </Layout>
   );

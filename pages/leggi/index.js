@@ -2,6 +2,8 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import Layout from "../../components/Layout";
 import TestoCredit from "../../components/TestoCredit";
+import PageHeader from "../../components/PageHeader";
+import Icon from "../../components/Icon";
 import { getLeggiIndexProps } from "../../lib/archive.mjs";
 import { categoryMeta, isGrikoText, leadingNumber } from "../../lib/testiMeta";
 
@@ -47,32 +49,36 @@ export default function LeggiPage({ testi = [], ricercaCompleta = false }) {
     <Layout
       title="Leggi | griko.online"
       description="Antologia di testi tradizionali del griko: fiabe, canti popolari, morolòj, filastrocche e proverbi, con fonte citata."
+      breadcrumbs={[{ label: "Leggi" }]}
     >
       <div className="wrap">
-        <div className="editorial-hero">
-          <span className="editorial-hero-tag">Antologia di Testi</span>
-          <h1>Leggi</h1>
-          <p className="sub">
-            {testi.length > 0
+        <PageHeader
+          kicker="Antologia di testi"
+          title="Leggi"
+          lead={
+            testi.length > 0
               ? `${testi.length} testi della tradizione orale salentina, organizzati per genere.`
-              : "Antologia non disponibile in archivio."}
-          </p>
-          <p className="sub" style={{ fontSize: "0.9rem" }}>
+              : "Antologia non disponibile in archivio."
+          }
+        >
+          <p className="page-note">
             Fiabe, canti, morolòj, filastrocche e proverbi. Le trascrizioni e le
             traduzioni italiane tratte da Ciuri ce Pedì sono di Salvatore Tommasi,
             con licenza CC BY-NC 4.0. La Matinata di Vito Domenico Palumbo è in
             pubblico dominio.
           </p>
-        </div>
+        </PageHeader>
 
         {testi.length === 0 ? (
           <p className="empty">Nessun testo è disponibile nell'archivio locale.</p>
         ) : (
           <>
             <div className="search-wrap">
+              <Icon name="search" size={20} />
               <input
                 className="search"
-                type="text"
+                type="search"
+                aria-label="Cerca nei testi"
                 placeholder={
                   ricercaCompleta
                     ? "Cerca un testo per titolo o parola contenuta..."
@@ -88,18 +94,18 @@ export default function LeggiPage({ testi = [], ricercaCompleta = false }) {
                   onClick={() => setQuery("")}
                   aria-label="Cancella ricerca"
                 >
-                  ✕
+                  <Icon name="close" size={16} />
                 </button>
               )}
             </div>
             {!ricercaCompleta && (
-              <p className="empty" style={{ marginTop: "-12px" }}>
+              <p className="search-hint">
                 La ricerca in questa pagina confronta titolo e anteprima. Il testo intero è nella scheda di ogni componimento.
               </p>
             )}
 
             {query.trim() ? (
-              <section className="testi-section" style={{ borderTop: "none", paddingTop: 0 }}>
+              <section className="testi-section">
                 <h2>
                   {results.length} risultat{results.length === 1 ? "o" : "i"} per “{query.trim()}”
                 </h2>
@@ -115,22 +121,24 @@ export default function LeggiPage({ testi = [], ricercaCompleta = false }) {
               </section>
             ) : (
               <>
-                <div className="testi-category-filter">
+                <div className="filter-chips" role="group" aria-label="Filtra per genere">
                   <button
                     type="button"
-                    className={`testi-filter-chip ${!activeCategory ? "active" : ""}`}
+                    className={`chip ${!activeCategory ? "active" : ""}`}
+                    aria-pressed={!activeCategory}
                     onClick={() => setActiveCategory(null)}
                   >
-                    Tutte le categorie ({testi.length})
+                    Tutti <span className="chip-n">{testi.length}</span>
                   </button>
                   {orderedCategories.map((cat) => (
                     <button
                       key={cat}
                       type="button"
-                      className={`testi-filter-chip ${activeCategory === cat ? "active" : ""}`}
+                      className={`chip ${activeCategory === cat ? "active" : ""}`}
+                      aria-pressed={activeCategory === cat}
                       onClick={() => setActiveCategory(cat)}
                     >
-                      {categoryMeta(cat).label} ({byCategory[cat].length})
+                      {categoryMeta(cat).label} <span className="chip-n">{byCategory[cat].length}</span>
                     </button>
                   ))}
                 </div>
@@ -140,7 +148,7 @@ export default function LeggiPage({ testi = [], ricercaCompleta = false }) {
                   return (
                     <section key={cat} className="testi-section">
                       <div className="testi-section-head">
-                        <h3>{meta.label}</h3>
+                        <h2>{meta.label}</h2>
                         <span className="testi-section-count">{byCategory[cat].length} testi</span>
                       </div>
                       {meta.note && <p className="testi-section-note">{meta.note}</p>}
@@ -158,11 +166,6 @@ export default function LeggiPage({ testi = [], ricercaCompleta = false }) {
           </>
         )}
 
-        <p style={{ marginTop: "16px" }}>
-          <Link href="/" className="section-card-action">
-            ← Torna alla Home page
-          </Link>
-        </p>
       </div>
     </Layout>
   );

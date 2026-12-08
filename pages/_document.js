@@ -13,7 +13,7 @@ export default function Document() {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap"
           rel="stylesheet"
         />
 
@@ -69,14 +69,16 @@ export default function Document() {
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
+                var theme = 'light';
                 try {
                   var saved = localStorage.getItem('griko-theme');
-                  if (saved === 'light') {
-                    document.documentElement.classList.add('light');
-                  } else {
-                    document.documentElement.classList.remove('light');
+                  if (saved === 'light' || saved === 'dark') {
+                    theme = saved;
+                  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    theme = 'dark';
                   }
                 } catch (e) {}
+                document.documentElement.dataset.theme = theme;
               })();
             `,
           }}

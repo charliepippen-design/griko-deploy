@@ -1,23 +1,29 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import GoogleTranslate from "./GoogleTranslate";
 import CookieBanner from "./CookieBanner";
 import GrikoLogo from "./GrikoLogo";
+import Icon from "./Icon";
+import { COMUNI } from "../lib/comuni.mjs";
 import { normalizeJsonLdNames, normalizeTitle } from "../lib/titles.mjs";
 
+// Navigazione principale: le sei sezioni di contenuto.
 const NAV_ITEMS = [
-  { label: "Home", href: "/" },
-  { label: "Impara", href: "/dizionario" },
-  { label: "Ascolta", href: "/ascolta" },
-  { label: "Leggi", href: "/leggi" },
-  { label: "Approfondimenti", href: "/approfondimenti" },
-  { label: "Esplora", href: "/esplora" },
-  { label: "Persone", href: "/persone" },
+  { label: "Impara", href: "/dizionario", hint: "Dizionario, grammatica e lezioni" },
+  { label: "Leggi", href: "/leggi", hint: "Antologia di testi in griko" },
+  { label: "Ascolta", href: "/ascolta", hint: "Canti e letture commentate" },
+  { label: "Esplora", href: "/esplora", hint: "I nove comuni ellenofoni" },
+  { label: "Approfondimenti", href: "/approfondimenti", hint: "Saggi e guide con le fonti" },
+  { label: "Persone", href: "/persone", hint: "Chi ha documentato il griko" },
+];
+
+// Pagine di servizio: barra superiore, menu mobile e piè di pagina.
+const SECONDARY_ITEMS = [
+  { label: "Il progetto", href: "/il-progetto" },
   { label: "Archivio", href: "/archivio" },
-  { label: "Il Progetto", href: "/il-progetto" },
 ];
 
 export default function Layout({
@@ -31,9 +37,41 @@ export default function Layout({
   ogImageHeight = 0,
   publishedTime = "",
   jsonLd = null,
+  breadcrumbs = null,
 }) {
   const router = useRouter();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef(null);
+
+  // Menu e ricerca si chiudono a ogni cambio di pagina e con Esc.
+  useEffect(() => {
+    const close = () => {
+      setMenuOpen(false);
+      setSearchOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") close();
+    };
+    router.events.on("routeChangeStart", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      router.events.off("routeChangeStart", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [router.events]);
+
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) searchInputRef.current.focus();
+  }, [searchOpen]);
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    router.push(q ? `/dizionario?q=${encodeURIComponent(q)}` : "/dizionario");
+  };
 
   const isActive = (href) => {
     if (href === "/") {
@@ -144,163 +182,236 @@ export default function Layout({
         ) : null}
       </Head>
 
-      {/* Top micro-bar with cultural contextual note */}
-      <div className="site-topbar">
-        <div className="topbar-inner">
-          <span className="topbar-tagline">
-            Portale di documentazione e memoria della lingua di minoranza della Grecia Salentina
+      <a className="skip-link" href="#contenuto">Vai al contenuto</a>
+
+      {/* Barra di servizio: pagine secondarie, lingua, tema */}
+      <div className="utility-bar">
+        <div className="container utility-inner">
+          <span className="utility-tagline">
+            Lingua di minoranza della Grecìa Salentina · tutelata dalla Legge 482/1999
           </span>
-          <span className="topbar-status">Archivio aperto</span>
+          <div className="utility-tools">
+            {SECONDARY_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`utility-link ${isActive(item.href) ? "active" : ""}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <GoogleTranslate />
+            <ThemeToggle />
+          </div>
         </div>
       </div>
 
-      {/* Main Header */}
       <header className="site-header">
-        <div className="header-inner">
-          <div className="site-brand">
-            <Link href="/" className="brand-link" aria-label="griko.online | Portale Culturale">
-              <GrikoLogo size={44} className="brand-logo" />
-              <div className="brand-text">
-                <span className="brand-title">
-                  griko<span className="brand-dot">.</span>online
-                </span>
-                <span className="brand-subtitle">
-                  Grecìa Salentina · Archivio Vivo dei 9 Comuni Ellenofoni
-                </span>
-              </div>
-            </Link>
-          </div>
+        <div className="container header-inner">
+          <Link href="/" className="brand" aria-label="griko.online, pagina iniziale">
+            <GrikoLogo size={38} className="brand-logo" />
+            <span className="brand-text">
+              <span className="brand-title">
+                griko<span className="brand-dot">.</span>online
+              </span>
+              <span className="brand-subtitle">Lingua e cultura della Grecìa Salentina</span>
+            </span>
+          </Link>
 
-          <div className="header-right">
-            {/* Desktop / Collapsible Navigation */}
-            <nav className={`site-nav ${mobileMenuOpen ? "mobile-open" : ""}`}>
-              <ul className="nav-list">
-                {NAV_ITEMS.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <li key={item.href} className="nav-item">
-                      <Link
-                        href={item.href}
-                        className={`nav-link ${active ? "active" : ""}`}
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
+          <nav className="primary-nav" aria-label="Sezioni del sito">
+            <ul>
+              {NAV_ITEMS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={`nav-link ${isActive(item.href) ? "active" : ""}`}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-            {/* Selettore lingua automatico (Google Translate) */}
-            <GoogleTranslate />
-
-            {/* Dark / Light Mode Switcher */}
-            <ThemeToggle />
-
-            {/* Mobile hamburger button */}
+          <div className="header-actions">
             <button
               type="button"
-              className={`menu-toggle ${mobileMenuOpen ? "open" : ""}`}
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label={mobileMenuOpen ? "Chiudi menu di navigazione" : "Apri menu di navigazione"}
-              aria-expanded={mobileMenuOpen}
+              className={`icon-btn search-toggle ${searchOpen ? "is-on" : ""}`}
+              onClick={() => {
+                setSearchOpen(!searchOpen);
+                setMenuOpen(false);
+              }}
+              aria-label={searchOpen ? "Chiudi la ricerca" : "Cerca nel dizionario"}
+              aria-expanded={searchOpen}
+              aria-controls="ricerca-rapida"
             >
-              <span className="bar" />
-              <span className="bar" />
-              <span className="bar" />
+              <Icon name={searchOpen ? "close" : "search"} />
+              <span className="search-toggle-label">Cerca</span>
+            </button>
+            <button
+              type="button"
+              className="icon-btn menu-toggle"
+              onClick={() => {
+                setMenuOpen(!menuOpen);
+                setSearchOpen(false);
+              }}
+              aria-label={menuOpen ? "Chiudi il menu" : "Apri il menu"}
+              aria-expanded={menuOpen}
+              aria-controls="menu-mobile"
+            >
+              <Icon name={menuOpen ? "close" : "menu"} size={22} />
             </button>
           </div>
         </div>
-      </header>
 
-      {/* Main Content Area */}
-      <main className="site-main">
-        {children}
-      </main>
+        {searchOpen ? (
+          <div className="header-panel" id="ricerca-rapida">
+            <form className="container header-search" onSubmit={submitSearch} role="search">
+              <label htmlFor="ricerca-rapida-campo" className="sr-only">
+                Cerca una parola in griko o in italiano
+              </label>
+              <Icon name="search" size={20} />
+              <input
+                id="ricerca-rapida-campo"
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Cerca una parola in griko o in italiano…"
+                autoComplete="off"
+              />
+              <button type="submit" className="btn btn-primary">Cerca nel dizionario</button>
+            </form>
+          </div>
+        ) : null}
 
-      {/* Footer */}
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <div className="footer-grid">
-            <div className="footer-col footer-col-about">
-              <div className="footer-brand-lockup">
-                <GrikoLogo size={34} className="footer-brand-logo" />
-                <h3 className="footer-title">
-                  griko<span className="brand-dot">.</span>online
-                </h3>
-              </div>
-              <p className="footer-desc">
-                Uno spazio digitale indipendente per documentare, ascoltare e studiare il dialetto neo-greco del Salento.
-                Un patrimonio linguistico millenario tutelato dalla Legge 482/1999, vivo nelle voci e nelle memorie del territorio.
-              </p>
-            </div>
-
-            <div className="footer-col">
-              <h4 className="footer-heading">Sezioni</h4>
-              <ul className="footer-links">
+        {menuOpen ? (
+          <div className="header-panel mobile-menu" id="menu-mobile">
+            <nav className="container" aria-label="Menu">
+              <ul className="mobile-menu-list">
                 {NAV_ITEMS.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} className="footer-link">
-                      {item.label}
+                    <Link
+                      href={item.href}
+                      className={`mobile-menu-link ${isActive(item.href) ? "active" : ""}`}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <span className="mobile-menu-label">{item.label}</span>
+                      <span className="mobile-menu-hint">{item.hint}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
+              <div className="mobile-menu-secondary">
+                <Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>
+                {SECONDARY_ITEMS.map((item) => (
+                  <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          </div>
+        ) : null}
+      </header>
+
+      <main className="site-main" id="contenuto">
+        <div className="container">
+          {breadcrumbs && breadcrumbs.length > 0 ? (
+            <nav className="breadcrumbs" aria-label="Percorso">
+              <ol>
+                <li><Link href="/">Home</Link></li>
+                {breadcrumbs.map((crumb, index) => (
+                  <li key={`${crumb.label}-${index}`}>
+                    {crumb.href ? (
+                      <Link href={crumb.href}>{crumb.label}</Link>
+                    ) : (
+                      <span aria-current="page">{crumb.label}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null}
+          {children}
+        </div>
+      </main>
+
+      <footer className="site-footer">
+        <div className="meander" aria-hidden="true" />
+        <div className="container">
+          <div className="footer-grid">
+            <div className="footer-about">
+              <div className="footer-brand">
+                <GrikoLogo size={34} className="footer-brand-logo" />
+                <span className="brand-title">
+                  griko<span className="brand-dot">.</span>online
+                </span>
+              </div>
+              <p>
+                Uno spazio digitale indipendente per documentare, ascoltare e studiare il griko,
+                la lingua greca del Salento: un patrimonio tutelato dalla Legge 482/1999, vivo
+                nelle voci e nelle memorie del territorio.
+              </p>
             </div>
 
-            <div className="footer-col">
-              <h4 className="footer-heading">Grecia Salentina</h4>
-              <ul className="footer-links municipalities">
-                <li>Calimera <em>(Kalimèra)</em></li>
-                <li>Castrignano dei Greci <em>(Kascignana)</em></li>
-                <li>Corigliano d'Otranto <em>(Choriàna)</em></li>
-                <li>Martano <em>(Martana)</em></li>
-                <li>Martignano <em>(Martignàna)</em></li>
-                <li>Melpignano <em>(Lipignana)</em></li>
-                <li>Soleto <em>(Sulìto)</em></li>
-                <li>Sternatia <em>(Chora)</em></li>
-                <li>Zollino <em>(Tzuḍḍinu)</em></li>
+            <nav aria-label="Sezioni">
+              <h2 className="footer-heading">Sezioni</h2>
+              <ul className="footer-links">
+                {[...NAV_ITEMS, ...SECONDARY_ITEMS].map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href}>{item.label}</Link>
+                  </li>
+                ))}
               </ul>
-            </div>
+            </nav>
 
-            <div className="footer-col">
-              <h4 className="footer-heading">Origine dei Dati</h4>
+            <nav aria-label="I nove comuni">
+              <h2 className="footer-heading">I nove comuni</h2>
+              <ul className="footer-links footer-comuni">
+                {COMUNI.map((comune) => (
+                  <li key={comune.id}>
+                    <Link href={`/esplora#${comune.id}`}>
+                      {comune.nome} <em className="notranslate" translate="no">{comune.griko}</em>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div>
+              <h2 className="footer-heading">Origine dei dati</h2>
               <p className="footer-note">
-                I dati e le trascrizioni sono tratti dai corsi didattici aperti di Daniele Palma e Carmine Greco. 
+                I dati e le trascrizioni sono tratti dai corsi didattici aperti di Daniele Palma e Carmine Greco.
                 Le trascrizioni e i lemmi sono in fase di documentazione e revisione linguistica collaborativa.
               </p>
-              <div className="footer-badge">
-                <span>Documentazione partecipata</span>
-              </div>
+              <Link href="/il-progetto" className="text-link">
+                Come nasce il progetto <Icon name="arrow" size={15} />
+              </Link>
             </div>
           </div>
 
           <div className="footer-bottom">
-            <p className="copyright">
-              © {new Date().getFullYear()} griko.online | Portale per la tutela e valorizzazione del patrimonio linguistico griko.
+            <p>
+              © {new Date().getFullYear()} griko.online · Portale per la tutela e la valorizzazione del patrimonio linguistico griko.
+              Contenuti rilasciati nel rispetto delle fonti territoriali e della cultura salentina.
             </p>
-            <p className="footer-license">
-              Contenuti e documentazione rilasciati nel rispetto delle fonti territoriali e della cultura salentina.
-            </p>
-            <div className="footer-cookie-row">
-              <button
-                type="button"
-                className="footer-cookie-btn"
-                onClick={() => {
-                  if (typeof window !== "undefined") {
-                    window.dispatchEvent(new Event("open-cookie-banner"));
-                  }
-                }}
-              >
-                Preferenze Cookie & Privacy
-              </button>
-            </div>
+            <button
+              type="button"
+              className="footer-cookie-btn"
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new Event("open-cookie-banner"));
+                }
+              }}
+            >
+              Preferenze cookie e privacy
+            </button>
           </div>
         </div>
       </footer>
 
-      {/* Banner Consenso Cookie GDPR & Consent Mode v2 */}
       <CookieBanner />
     </div>
   );

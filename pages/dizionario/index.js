@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/router";
 import Layout from "../../components/Layout";
+import PageHeader from "../../components/PageHeader";
+import Icon from "../../components/Icon";
 import { getDizionarioProps } from "../../lib/archive.mjs";
 
 const CARMINE_CATEGORIES = [
@@ -196,31 +198,30 @@ export default function Dizionario({
     <Layout
       title="Dizionario e Grammatica Grika | griko.online"
       description="Consultazione del vocabolario, del corso sistematico di Carmine Greco (24 lezioni) e delle 73 lezioni di Daniele Palma."
+      breadcrumbs={[{ label: "Impara" }]}
     >
       <div className="wrap">
-        <div className="editorial-hero" style={{ marginBottom: "28px", padding: "36px 28px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
-            <div>
-              <span className="editorial-hero-tag">Sezione Impara · Didattica &amp; Grammatica</span>
-              <h1 style={{ fontSize: "2.4rem", marginBottom: "8px" }}>Dizionario &amp; Grammatica</h1>
-            </div>
-            <div className="badge-pill-cultural">
-              <span>Isola Ellenofona Salentina</span>
-            </div>
-          </div>
-          <p className="sub" style={{ fontSize: "1.1rem" }}>
-            Due percorsi didattici complementari per esplorare il patrimonio linguistico del Salento ellenofono:
-            il trattato teorico di <strong>Carmine Greco</strong> (24 lezioni con proverbi commentati) e il frasario a micro-regole di <strong>Daniele Palma</strong> con vocabolario indicizzato.
-          </p>
-        </div>
+        <PageHeader
+          kicker="Impara · Didattica e grammatica"
+          title="Dizionario e grammatica"
+          lead={
+            <>
+              Due percorsi didattici complementari per esplorare il patrimonio linguistico del Salento ellenofono:
+              il trattato teorico di <strong>Carmine Greco</strong> (24 lezioni con proverbi commentati) e il frasario a
+              micro-regole di <strong>Daniele Palma</strong> con vocabolario indicizzato.
+            </>
+          }
+        />
 
-        <div className="course-author-switcher">
+        <div className="course-author-switcher" role="tablist" aria-label="Scegli il corso">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeCourse === "palma"}
             className={`course-tab-btn ${activeCourse === "palma" ? "active" : ""}`}
             onClick={() => setActiveCourse("palma")}
           >
-            <span className="course-tab-title">Corso a Micro-Regole di Daniele Palma</span>
+            <span className="course-tab-title">Daniele Palma · micro-regole e vocabolario</span>
             <span className="course-tab-meta">
               {lessons.length} lezioni brevi · {lexemes.length} lessemi bilingui · {rules.length} regole morfologiche
             </span>
@@ -228,10 +229,12 @@ export default function Dizionario({
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeCourse === "carmine"}
             className={`course-tab-btn ${activeCourse === "carmine" ? "active" : ""}`}
             onClick={() => setActiveCourse("carmine")}
           >
-            <span className="course-tab-title">Corso Sistematico di Carmine Greco</span>
+            <span className="course-tab-title">Carmine Greco · corso sistematico</span>
             <span className="course-tab-meta">
               {carmineLessons.length} lezioni organiche · {carmineLexemes.length} lessemi bilingui · {carmineRules.length} regole grammaticali
             </span>
@@ -244,9 +247,11 @@ export default function Dizionario({
           ) : (
             <>
               <div className="search-wrap">
+                <Icon name="search" size={20} />
                 <input
                   className="search"
-                  type="text"
+                  type="search"
+                  aria-label="Cerca nel vocabolario"
                   placeholder="Cerca una parola in griko o in italiano, tra i due corsi (es. kalimera, terra, mare, mangiare)..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -259,13 +264,13 @@ export default function Dizionario({
                     onClick={() => setQuery("")}
                     aria-label="Cancella ricerca"
                   >
-                    ✕
+                    <Icon name="close" size={16} />
                   </button>
                 )}
               </div>
 
               {query.trim() && (
-                <section style={{ marginBottom: "40px" }}>
+                <section className="results-section" aria-live="polite">
                   <h2>
                     {results.length} risultat{results.length === 1 ? "o" : "i"} per “{query.trim()}”
                   </h2>
@@ -282,7 +287,7 @@ export default function Dizionario({
                             {voce.source === "carmine" ? "Carmine Greco" : "Daniele Palma"}
                           </span>
                           <span className="griko notranslate" translate="no">{voce.parola_griko}</span>
-                          <span className="arrow">→</span>
+                          <span className="arrow" aria-hidden="true">→</span>
                           <span className="ita">{voce.parola_italiano}</span>
                           {voce.lessons && voce.lessons.length > 0 && (
                             <span className="prov">
@@ -302,15 +307,24 @@ export default function Dizionario({
               )}
 
               <section>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", marginBottom: "16px" }}>
-                  <h2>Indice ragionato delle {lessons.length} lezioni</h2>
-                  <span style={{ fontSize: "0.85rem", color: "var(--text-tertiary)" }}>
-                    Trascrizioni didattiche di Daniele Palma
-                  </span>
+                <div className="section-head">
+                  <div>
+                    <h2>Indice ragionato delle {lessons.length} lezioni</h2>
+                    <p className="section-sub">Trascrizioni didattiche di Daniele Palma</p>
+                  </div>
                 </div>
 
-                {Object.keys(byCategory).map((cat) => (
-                  <div key={cat} className="cat">
+                <nav className="jump-nav" aria-label="Vai alla categoria">
+                  <span className="jump-nav-label">Vai a</span>
+                  {Object.keys(byCategory).map((cat, index) => (
+                    <a key={cat} href={`#categoria-${index + 1}`} className="chip">
+                      {cat} <span className="chip-n">{byCategory[cat].length}</span>
+                    </a>
+                  ))}
+                </nav>
+
+                {Object.keys(byCategory).map((cat, index) => (
+                  <div key={cat} id={`categoria-${index + 1}`} className="cat">
                     <h3>{cat}</h3>
                     <ul className="lessons">
                       {byCategory[cat].map((lesson) => {
@@ -327,8 +341,7 @@ export default function Dizionario({
                                 <span className="lesson-title-text">{lesson.titolo}</span>
                                 {lesson.genere ? <em> · {lesson.genere}</em> : null}
                                 {lesson.desinenza ? <em> · {lesson.desinenza}</em> : null}
-                                <span className="lesson-expand-arrow arrow-closed" aria-hidden="true">▼</span>
-                                <span className="lesson-expand-arrow arrow-open" aria-hidden="true">▲</span>
+                                <Icon name="chevronDown" size={18} className="lesson-chevron" />
                               </summary>
                               <LessonBody rules={lessonRules} vocab={lessonVocab} />
                             </details>
@@ -350,7 +363,8 @@ export default function Dizionario({
                 <button
                   key={cat.id}
                   type="button"
-                  className={`carmine-pill ${carmineCategory === cat.id ? "active" : ""}`}
+                  className={`chip ${carmineCategory === cat.id ? "active" : ""}`}
+                  aria-pressed={carmineCategory === cat.id}
                   onClick={() => setCarmineCategory(cat.id)}
                 >
                   {cat.label}
@@ -358,10 +372,12 @@ export default function Dizionario({
               ))}
             </div>
 
-            <div className="search-wrap" style={{ marginTop: "12px" }}>
+            <div className="search-wrap">
+              <Icon name="search" size={20} />
               <input
                 className="search"
-                type="text"
+                type="search"
+                aria-label="Filtra le lezioni di Carmine Greco"
                 placeholder="Filtra tra le 24 lezioni di Carmine Greco (es. alfabeto, articolo, imperativo, participio)..."
                 value={carmineSearch}
                 onChange={(e) => setCarmineSearch(e.target.value)}
@@ -373,28 +389,26 @@ export default function Dizionario({
                   onClick={() => setCarmineSearch("")}
                   aria-label="Cancella filtro"
                 >
-                  ✕
+                  <Icon name="close" size={16} />
                 </button>
               )}
             </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", color: "var(--text-secondary)", fontSize: "0.9rem" }}>
+          <p className="list-count">
             <span>
-              Visualizzando <strong>{filteredCarmineLessons.length}</strong> su {carmineLessons.length} lezioni
+              <strong>{filteredCarmineLessons.length}</strong> di {carmineLessons.length} lezioni
             </span>
-            <span style={{ fontSize: "0.8rem", color: "var(--text-tertiary)" }}>
-              Audio e lezioni originali di Carmine Greco
-            </span>
-          </div>
+            <span>Audio e lezioni originali di Carmine Greco</span>
+          </p>
 
           <div className="carmine-lessons-list">
             {filteredCarmineLessons.length === 0 ? (
-              <div className="empty-box" style={{ padding: "40px 20px", textAlign: "center", background: "var(--bg-surface)", borderRadius: "var(--radius-lg)" }}>
+              <div className="empty-box">
                 <p>Nessuna lezione trovata con i filtri correnti.</p>
                 <button
                   type="button"
-                  className="carmine-pill"
+                  className="btn btn-ghost"
                   onClick={() => { setCarmineCategory("tutte"); setCarmineSearch(""); }}
                 >
                   Resetta filtri
@@ -411,10 +425,10 @@ export default function Dizionario({
                     <div className="carmine-card-top">
                       <div className="carmine-badges-group">
                         <span className="carmine-num-badge">#{String(lesson.id).padStart(2, "0")}</span>
-                        <span className="carmine-cat-badge">{lesson.categoria_label}</span>
+                        <span className="tag">{lesson.categoria_label}</span>
                       </div>
                       <div className="carmine-meta-info">
-                        <span>⏱ {lesson.durata} min</span>
+                        <span className="meta-item"><Icon name="clock" size={14} /> {lesson.durata} min</span>
                       </div>
                     </div>
 
@@ -432,20 +446,19 @@ export default function Dizionario({
                         href={lesson.youtube_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="carmine-yt-link"
+                        className="text-link"
                       >
-                        Guarda la lezione su YouTube ↗
+                        Guarda la lezione su YouTube <Icon name="external" size={15} />
                       </a>
                     </div>
 
                     {lessonRules.length === 0 && lessonVocab.length === 0 ? null : (
                       <details className="lesson-details">
-                        <summary className="lesson-btn" style={{ marginTop: "10px" }}>
+                        <summary className="lesson-btn">
                           <span className="lesson-title-text">
                             Regole ({lessonRules.length}) e vocabolario ({lessonVocab.length}) di questa lezione
                           </span>
-                          <span className="lesson-expand-arrow arrow-closed" aria-hidden="true">▼</span>
-                          <span className="lesson-expand-arrow arrow-open" aria-hidden="true">▲</span>
+                          <Icon name="chevronDown" size={18} className="lesson-chevron" />
                         </summary>
                         <LessonBody rules={lessonRules} vocab={lessonVocab} />
                       </details>
