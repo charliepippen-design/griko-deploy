@@ -4,6 +4,7 @@ import Layout from "../../components/Layout";
 import TestoCredit from "../../components/TestoCredit";
 import PageHeader from "../../components/PageHeader";
 import Icon from "../../components/Icon";
+import FixedLabel from "../../components/FixedLabel";
 import { getLeggiIndexProps } from "../../lib/archive.mjs";
 import { categoryMeta, isGrikoText, leadingNumber } from "../../lib/testiMeta";
 
@@ -54,7 +55,7 @@ export default function LeggiPage({ testi = [], ricercaCompleta = false }) {
       <div className="wrap">
         <PageHeader
           kicker="Antologia di testi"
-          title="Leggi"
+          title={<FixedLabel>Leggi</FixedLabel>}
           lead={
             testi.length > 0
               ? `${testi.length} testi della tradizione orale salentina, organizzati per genere.`

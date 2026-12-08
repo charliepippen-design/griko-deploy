@@ -7,6 +7,7 @@ import GoogleTranslate from "./GoogleTranslate";
 import CookieBanner from "./CookieBanner";
 import GrikoLogo from "./GrikoLogo";
 import Icon from "./Icon";
+import FixedLabel from "./FixedLabel";
 import { COMUNI } from "../lib/comuni.mjs";
 import { normalizeJsonLdNames, normalizeTitle } from "../lib/titles.mjs";
 
@@ -211,7 +212,7 @@ export default function Layout({
           <Link href="/" className="brand" aria-label="griko.online, pagina iniziale">
             <GrikoLogo size={38} className="brand-logo" />
             <span className="brand-text">
-              <span className="brand-title">
+              <span className="brand-title notranslate" translate="no">
                 griko<span className="brand-dot">.</span>online
               </span>
               <span className="brand-subtitle">Lingua e cultura della Grecìa Salentina</span>
@@ -227,7 +228,7 @@ export default function Layout({
                     className={`nav-link ${isActive(item.href) ? "active" : ""}`}
                     aria-current={isActive(item.href) ? "page" : undefined}
                   >
-                    {item.label}
+                    <FixedLabel>{item.label}</FixedLabel>
                   </Link>
                 </li>
               ))}
@@ -247,7 +248,7 @@ export default function Layout({
               aria-controls="ricerca-rapida"
             >
               <Icon name={searchOpen ? "close" : "search"} />
-              <span className="search-toggle-label">Cerca</span>
+              <span className="search-toggle-label"><FixedLabel>Cerca</FixedLabel></span>
             </button>
             <button
               type="button"
@@ -297,14 +298,14 @@ export default function Layout({
                       className={`mobile-menu-link ${isActive(item.href) ? "active" : ""}`}
                       onClick={() => setMenuOpen(false)}
                     >
-                      <span className="mobile-menu-label">{item.label}</span>
+                      <span className="mobile-menu-label"><FixedLabel>{item.label}</FixedLabel></span>
                       <span className="mobile-menu-hint">{item.hint}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
               <div className="mobile-menu-secondary">
-                <Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>
+                <Link href="/" onClick={() => setMenuOpen(false)}><FixedLabel>Home</FixedLabel></Link>
                 {SECONDARY_ITEMS.map((item) => (
                   <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
                     {item.label}
@@ -321,13 +322,13 @@ export default function Layout({
           {breadcrumbs && breadcrumbs.length > 0 ? (
             <nav className="breadcrumbs" aria-label="Percorso">
               <ol>
-                <li><Link href="/">Home</Link></li>
+                <li><Link href="/"><FixedLabel>Home</FixedLabel></Link></li>
                 {breadcrumbs.map((crumb, index) => (
                   <li key={`${crumb.label}-${index}`}>
                     {crumb.href ? (
-                      <Link href={crumb.href}>{crumb.label}</Link>
+                      <Link href={crumb.href}><FixedLabel>{crumb.label}</FixedLabel></Link>
                     ) : (
-                      <span aria-current="page">{crumb.label}</span>
+                      <span aria-current="page"><FixedLabel>{crumb.label}</FixedLabel></span>
                     )}
                   </li>
                 ))}
@@ -345,7 +346,7 @@ export default function Layout({
             <div className="footer-about">
               <div className="footer-brand">
                 <GrikoLogo size={34} className="footer-brand-logo" />
-                <span className="brand-title">
+                <span className="brand-title notranslate" translate="no">
                   griko<span className="brand-dot">.</span>online
                 </span>
               </div>
@@ -361,7 +362,7 @@ export default function Layout({
               <ul className="footer-links">
                 {[...NAV_ITEMS, ...SECONDARY_ITEMS].map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href}>{item.label}</Link>
+                    <Link href={item.href}><FixedLabel>{item.label}</FixedLabel></Link>
                   </li>
                 ))}
               </ul>

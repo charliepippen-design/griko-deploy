@@ -4,6 +4,7 @@ import Link from "next/link";
 import Layout from "../components/Layout";
 import PoeticCarousel from "../components/PoeticCarousel";
 import Icon from "../components/Icon";
+import FixedLabel from "../components/FixedLabel";
 import ArticleList from "../components/ArticleList";
 import { getArchiveCounts, getEsploraProps } from "../lib/archive.mjs";
 import { listApprofondimenti } from "../lib/approfondimenti.mjs";
@@ -101,7 +102,7 @@ export default function HomePage({ counts, places = [], articles = [] }) {
                 autoComplete="off"
               />
               <button type="submit" className="btn btn-primary">
-                Cerca
+                <FixedLabel>Cerca</FixedLabel>
               </button>
             </div>
             <p className="hero-quick">
@@ -143,7 +144,7 @@ export default function HomePage({ counts, places = [], articles = [] }) {
           {paths.map((path) => (
             <Link key={path.href} href={path.href} className="path-card">
               <span className="path-letter" aria-hidden="true">{path.letter}</span>
-              <h3>{path.title}</h3>
+              <h3><FixedLabel>{path.title}</FixedLabel></h3>
               <p>{path.text}</p>
               <span className="path-meta">{path.meta}</span>
               <span className="text-link">
